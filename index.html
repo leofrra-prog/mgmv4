@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Gestion de réseau de métro</title>
+  <style>
+    /* ===================== LAYOUT GLOBAL ===================== */
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #111827;
+      color: #e5e7eb;
+      overflow: hidden;
+    }
+
+    #container {
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    #sidebar {
+      width: 320px;
+      background: radial-gradient(circle at top, #111827 0, #020617 55%);
+      border-right: 1px solid #1f2937;
+      padding: 12px 14px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #gameArea {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #0b1220 0, #020617 60%);
+    }
+
+    #gameCanvas {
+      background: #020617;
+      border-radius: 16px;
+      border: 1px solid #1f2937;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    h1 {
+      font-size: 18px;
+      margin: 0 0 4px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #f9fafb;
+    }
+
+    .subtitle {
+      font-size: 11px;
+      color: #9ca3af;
+      margin-bottom: 4px;
+    }
+
+    /* ===================== PANNEAU D INFO GLOBAL ===================== */
+    #globalInfo {
+      background: linear-gradient(135deg, rgba(31,41,55,0.9), rgba(15,23,42,0.95));
+      border-radius: 12px;
+      padding: 8px 10px;
+      border: 1px solid rgba(148,163,184,0.3);
+      font-size: 12px;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      grid-row-gap: 4px;
+      grid-column-gap: 10px;
+    }
+
+    #globalInfo span.label {
+      color: #9ca3af;
+      font-size: 11px;
+    }
+    #globalInfo span.value {
+      color: #e5e7eb;
+      font-weight: 600;
+    }
+
+    #clock {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ===================== CONTROLES ===================== */
+    #controls {
+      background: #020617;
+      border-radius: 12px;
+      border: 1px solid #1f2937;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .section-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #9ca3af;
+      margin-bottom: 4px;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11px;
+      background: #111827;
+      color: #e5e7eb;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.05s, box-shadow 0.15s;
+      box-shadow: 0 0 0 1px #1f2937;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      background: #1f2937;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px rgba(0,0,0,0.45);
+    }
+
+    button:active {
+      transform: translateY(0);
+      box-shadow: 0 0 0 1px #1f2937;
+    }
+
+    button.active {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      box-shadow: 0 0 0 1px rgba(34,197,94,0.8);
+      color: #022c22;
+      font-weight: 600;
+    }
+
+    select, input[type="text"] {
+      width: 100%;
+      padding: 4px 5px;
+      border-radius: 8px;
+      border: 1px solid #374151;
+      background: #020617;
+      color: #e5e7eb;
+      font-size: 12px;
+      box-sizing: border-box;
+    }
+
+    select:focus, input[type="text"]:focus {
+      outline: none;
+      border-color: #22c55e;
+      box-shadow: 0 0 0 1px rgba(34,197,94,0.7);
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .inline-control {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .inline-control label {
+      font-size: 11px;
+      color: #9ca3af;
+      white-space: nowrap;
+    }
+
+    /* ===================== PANNEAU DE DETAILS ===================== */
+    #detailPanel {
+      background: #020617;
+      border-radius: 12px;
+      border: 1px solid #1f2937;
+      padding: 8px;
+      font-size: 12px;
+      min-height: 130px;
+    }
+
+    #detailTitle {
+      font-weight: 600;
+      color: #e5e7eb;
+      margin-bottom: 4px;
+    }
+
+    #detailContent {
+      color: #d1d5db;
+      font-size: 12px;
+    }
+
+    #detailContent p {
+      margin: 2px 0;
+    }
+
+    #detailContent ul {
+      margin: 4px 0;
+      padding-left: 15px;
+    }
+
+    #detailContent li {
+      margin: 2px 0;
+    }
+
+    /* ===================== MESSAGES ===================== */
+    #messages {
+      flex: 1;
+      margin-top: 8px;
+      overflow-y: auto;
+      font-size: 11px;
+      padding-right: 4px;
+    }
+
+    .message {
+      padding: 4px 6px;
+      border-radius: 8px;
+      margin-bottom: 3px;
+      background: rgba(15,23,42,0.9);
+      border: 1px solid #1f2937;
+    }
+
+    .message.info {
+      border-color: rgba(59,130,246,0.7);
+    }
+    .message.warn {
+      border-color: rgba(234,179,8,0.7);
+    }
+    .message.error {
+      border-color: rgba(248,113,113,0.9);
+    }
+    .message.success {
+      border-color: rgba(34,197,94,0.8);
+    }
+
+    .message span.time {
+      color: #6b7280;
+      margin-right: 4px;
+    }
+
+    /* Scroll discret */
+    #messages::-webkit-scrollbar {
+      width: 6px;
+    }
+    #messages::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    #messages::-webkit-scrollbar-thumb {
+      background: #1f2937;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+<div id="container">
+  <div id="sidebar">
+    <div>
+      <h1>Metro Manager</h1>
+      <div class="subtitle">Construis et gère ton réseau de métro</div>
+    </div>
+
+    <div id="globalInfo">
+      <span class="label">Argent</span><span class="value" id="moneyDisplay">0</span>
+      <span class="label">Passagers transportés</span><span class="value" id="passengersDisplay">0</span>
+      <span class="label">Trains en circulation</span><span class="value" id="trainsDisplay">0</span>
+      <span class="label">Saturation moyenne</span><span class="value" id="saturationDisplay">0%</span>
+      <span class="label">Heure</span><span class="value" id="clock">06:00</span>
+      <span class="label">Mode</span><span class="value" id="modeDisplay">Sélection</span>
+    </div>
+
+    <div id="controls">
+      <div class="section">
+        <div class="section-title">Modes de construction</div>
+        <div class="button-row">
+          <button id="modeSelectBtn" class="active">Sélection</button>
+          <button id="modeStationBtn">Créer station</button>
+          <button id="modeLineBtn">Éditer ligne</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Lignes</div>
+        <div class="control-group">
+          <div class="inline-control">
+            <label for="lineSelect">Ligne</label>
+            <select id="lineSelect"></select>
+          </div>
+          <div class="button-row">
+            <button id="newLineBtn">Nouvelle ligne</button>
+            <button id="removeLastStationBtn">Retirer dernière station</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Trains</div>
+        <div class="control-group">
+          <div class="inline-control">
+            <label for="trainTypeSelect">Type</label>
+            <select id="trainTypeSelect">
+              <option value="light">Train léger</option>
+              <option value="standard">Train standard</option>
+              <option value="fast">Train rapide</option>
+            </select>
+          </div>
+          <button id="buyTrainBtn">Acheter un train pour la ligne choisie</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="detailPanel">
+      <div id="detailTitle">Aucun élément sélectionné</div>
+      <div id="detailContent">
+        Clique sur une station, une ligne ou un train pour voir ses détails.
+      </div>
+    </div>
+
+    <div id="messages"></div>
+  </div>
+
+  <div id="gameArea">
+    <canvas id="gameCanvas" width="900" height="600"></canvas>
+  </div>
+</div>
+
+<script>
+  /* ============================================================
+     CONSTANTES DU JEU
+     ============================================================ */
+
+  const TRAIN_TYPES = {
+    light: {
+      id: 'light',
+      name: 'Train léger',
+      capacity: 30,
+      speed: 130,          // pixels par minute de jeu
+      cost: 120,
+      color: '#38bdf8'
+    },
+    standard: {
+      id: 'standard',
+      name: 'Train standard',
+      capacity: 60,
+      speed: 160,
+      cost: 220,
+      color: '#f97316'
+    },
+    fast: {
+      id: 'fast',
+      name: 'Train rapide',
+      capacity: 80,
+      speed: 210,
+      cost: 380,
+      color: '#22c55e'
+    }
+  };
+
+  const ZONE_TYPES = [
+    { id: 'residential', name: 'Résidentiel', color: 'rgba(59,130,246,0.20)' },
+    { id: 'office',      name: 'Bureaux',     color: 'rgba(34,197,94,0.20)' },
+    { id: 'commercial',  name: 'Commerce',   color: 'rgba(249,115,22,0.22)' },
+    { id: 'leisure',     name: 'Loisirs',    color: 'rgba(236,72,153,0.22)' }
+  ];
+
+  const GAME_SPEED = 50; // multiplicateur de temps jeu en minutes par seconde réelle
+  const MAINTENANCE_COST_PER_TRAIN_PER_MIN = 0.2;
+  const STARTING_MONEY = 1000;
+
+  /* ============================================================
+     OUTILS SIMPLES
+     ============================================================ */
+
+  function randRange(min, max) {
+    return Math.random() * (max - min) + min;
+  }
+
+  function distance(x1, y1, x2, y2) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
+  function formatTimeFromMinutes(totalMinutes) {
+    const minutes = Math.floor(totalMinutes) % (24 * 60);
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    return (h < 10 ? '0' + h : h) + ':' + (m < 10 ? '0' + m : m);
+  }
+
+  /* ============================================================
+     CLASSES MODELE
+     ============================================================ */
+
+  class Zone {
+    constructor(id, x, y, width, height, type, density) {
+      this.id = id;
+      this.x = x;
+      this.y = y;
+      this.width = width;
+      this.height = height;
+      this.type = type;       // objet depuis ZONE_TYPES
+      this.density = density; // 0.2 à 1
+    }
+
+    containsPoint(px, py) {
+      return px >= this.x && px <= this.x + this.width &&
+             py >= this.y && py <= this.y + this.height;
+    }
+
+    draw(ctx) {
+      ctx.save();
+      ctx.fillStyle = this.type.color;
+      ctx.fillRect(this.x, this.y, this.width, this.height);
+      ctx.restore();
+    }
+
+    /**
+     * Génère quelques passagers selon l heure et la densité
+     */
+    generatePassengers(game, hour) {
+      // Heure de pointe plus forte pour certains types
+      let factor = 0.05;
+      if (this.type.id === 'residential') {
+        if (hour >= 6 && hour <= 9) factor = 0.25;
+        else if (hour >= 17 && hour <= 20) factor = 0.15;
+        else factor = 0.06;
+      } else if (this.type.id === 'office') {
+        if (hour >= 7 && hour <= 10) factor = 0.18;
+        else if (hour >= 16 && hour <= 19) factor = 0.20;
+        else factor = 0.04;
+      } else if (this.type.id === 'commercial') {
+        if (hour >= 11 && hour <= 20) factor = 0.16;
+        else factor = 0.05;
+      } else if (this.type.id === 'leisure') {
+        if (hour >= 18 && hour <= 23) factor = 0.16;
+        else factor = 0.03;
+      }
+
+      // Probabilité de création chaque "tick"
+      const probability = this.density * factor;
+
+      // On peut créer plusieurs passagers mais en petit nombre
+      for (let i = 0; i < 3; i++) {
+        if (Math.random() < probability) {
+          this.createPassenger(game, hour);
+        }
+      }
+    }
+
+    createPassenger(game, hour) {
+      const stationsInZone = game.stations.filter(s => s.zone === this);
+      if (stationsInZone.length === 0) return;
+
+      const origin = stationsInZone[Math.floor(Math.random() * stationsInZone.length)];
+      let targetTypeId = 'office';
+
+      if (this.type.id === 'residential') {
+        if (hour >= 6 && hour <= 9) {
+          targetTypeId = Math.random() < 0.7 ? 'office' : 'commercial';
+        } else if (hour >= 17 && hour <= 21) {
+          targetTypeId = Math.random() < 0.6 ? 'leisure' : 'commercial';
+        } else {
+          targetTypeId = Math.random() < 0.5 ? 'commercial' : 'leisure';
+        }
+      } else if (this.type.id === 'office') {
+        if (hour >= 17 && hour <= 20) {
+          targetTypeId = 'residential';
+        } else {
+          targetTypeId = Math.random() < 0.5 ? 'commercial' : 'leisure';
+        }
+      } else if (this.type.id === 'commercial') {
+        if (hour >= 8 && hour <= 10) {
+          targetTypeId = 'office';
+        } else {
+          targetTypeId = Math.random() < 0.6 ? 'residential' : 'leisure';
+        }
+      } else if (this.type.id === 'leisure') {
+        if (hour >= 22 || hour <= 3) {
+          targetTypeId = 'residential';
+        } else {
+          targetTypeId = 'commercial';
+        }
+      }
+
+      const targetZones = game.city.zones.filter(z => z.type.id === targetTypeId);
+      if (targetZones.length === 0) return;
+
+      const targetZone = targetZones[Math.floor(Math.random() * targetZones.length)];
+      const targetStations = game.stations.filter(s => s.zone === targetZone);
+      if (targetStations.length === 0) return;
+
+      const dest = targetStations[Math.floor(Math.random() * targetStations.length)];
+      if (dest === origin) return;
+
+      const passenger = new Passenger(game.nextPassengerId++, origin, dest);
+      origin.addPassenger(passenger);
+      game.passengers.push(passenger);
+    }
+  }
+
+  class Station {
+    constructor(id, name, x, y, zone, capacity) {
+      this.id = id;
+      this.name = name;
+      this.x = x;
+      this.y = y;
+      this.zone = zone;
+      this.capacity = capacity;
+      this.waitingPassengers = [];
+    }
+
+    get saturation() {
+      return Math.min(1, this.waitingPassengers.length / this.capacity);
+    }
+
+    addPassenger(p) {
+      this.waitingPassengers.push(p);
+    }
+
+    removePassenger(p) {
+      const index = this.waitingPassengers.indexOf(p);
+      if (index >= 0) this.waitingPassengers.splice(index, 1);
+    }
+
+    draw(ctx, isSelected) {
+      const radius = 7;
+      const sat = this.saturation;
+
+      let fill = '#e5e7eb';
+      if (sat > 0.9) fill = '#ef4444';
+      else if (sat > 0.6) fill = '#f97316';
+      else if (sat > 0.3) fill = '#22c55e';
+
+      ctx.save();
+      // halo
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, radius + 4, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.fill();
+
+      // station
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.lineWidth = isSelected ? 2.5 : 1.2;
+      ctx.strokeStyle = isSelected ? '#22c55e' : '#020617';
+      ctx.stroke();
+
+      // petit marqueur de fréquentation
+      if (this.waitingPassengers.length > 0) {
+        ctx.beginPath();
+        ctx.arc(this.x + radius + 3, this.y - radius - 3, 3, 0, Math.PI * 2);
+        ctx.fillStyle = '#facc15';
+        ctx.fill();
+      }
+
+      // nom
+      ctx.font = '10px system-ui';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#e5e7eb';
+      ctx.fillText(this.name, this.x + radius + 6, this.y + 2);
+      ctx.restore();
+    }
+  }
+
+  class Line {
+    constructor(id, name, color) {
+      this.id = id;
+      this.name = name;
+      this.color = color;
+      this.stations = [];
+      this.trains = [];
+    }
+
+    addStation(station) {
+      if (!this.stations.includes(station)) {
+        this.stations.push(station);
+      }
+    }
+
+    removeLastStation() {
+      this.stations.pop();
+    }
+
+    draw(ctx, isSelected) {
+      if (this.stations.length < 2) return;
+
+      ctx.save();
+      ctx.beginPath();
+      const first = this.stations[0];
+      ctx.moveTo(first.x, first.y);
+      for (let i = 1; i < this.stations.length; i++) {
+        const s = this.stations[i];
+        ctx.lineTo(s.x, s.y);
+      }
+      ctx.lineWidth = isSelected ? 6 : 4;
+      ctx.strokeStyle = this.color;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    indexOfStation(station) {
+      return this.stations.indexOf(station);
+    }
+  }
+
+  class Passenger {
+    constructor(id, originStation, destStation) {
+      this.id = id;
+      this.originStation = originStation;
+      this.destStation = destStation;
+      this.currentStation = originStation;
+      this.state = 'waiting'; // waiting, onboard, arrived
+    }
+  }
+
+  class Train {
+    constructor(id, line, typeDef) {
+      this.id = id;
+      this.line = line;
+      this.typeDef = typeDef;
+      this.currentSegmentIndex = 0;
+      this.direction = 1; // sens aller
+      this.positionT = 0; // 0 -> station A, 1 -> station B
+      this.dwellTimeRemaining = 0; // en minutes de jeu
+      this.passengers = [];
+
+      // placement sur première station si possible
+      if (this.line.stations.length >= 2) {
+        this.currentSegmentIndex = 0;
+        this.positionT = 0;
+      }
+    }
+
+    get capacity() {
+      return this.typeDef.capacity;
+    }
+
+    get speed() {
+      return this.typeDef.speed;
+    }
+
+    /**
+     * Position réelle sur la ligne
+     */
+    getPosition() {
+      const stations = this.line.stations;
+      if (stations.length === 0) return { x: 0, y: 0 };
+
+      if (stations.length === 1) {
+        const s = stations[0];
+        return { x: s.x, y: s.y };
+      }
+
+      const idxA = this.currentSegmentIndex;
+      const idxB = this.currentSegmentIndex + this.direction;
+      const sA = stations[idxA];
+      const sB = stations[idxB];
+      const x = sA.x + (sB.x - sA.x) * this.positionT;
+      const y = sA.y + (sB.y - sA.y) * this.positionT;
+      return { x, y };
+    }
+
+    getCurrentStation() {
+      // Position exactement sur une station
+      const stations = this.line.stations;
+      if (stations.length === 0) return null;
+
+      if (this.positionT === 0) {
+        return stations[this.currentSegmentIndex];
+      }
+      if (this.positionT === 1) {
+        return stations[this.currentSegmentIndex + this.direction];
+      }
+      return null;
+    }
+
+    update(game, dtMinutes) {
+      const stations = this.line.stations;
+      if (stations.length < 2) return;
+
+      // Gestion temps de stationnement
+      if (this.dwellTimeRemaining > 0) {
+        this.dwellTimeRemaining -= dtMinutes;
+        if (this.dwellTimeRemaining <= 0) {
+          this.dwellTimeRemaining = 0;
+        } else {
+          return;
+        }
+      }
+
+      // Mouvement
+      const idxA = this.currentSegmentIndex;
+      const idxB = this.currentSegmentIndex + this.direction;
+      const sA = stations[idxA];
+      const sB = stations[idxB];
+      const segLength = distance(sA.x, sA.y, sB.x, sB.y) || 1;
+      const deltaT = (this.speed * dtMinutes) / segLength;
+      this.positionT += deltaT;
+
+      // Arrive à la station suivante
+      if (this.positionT >= 1) {
+        this.positionT = 1;
+        this.handleArrival(game);
+      }
+    }
+
+    handleArrival(game) {
+      const stations = this.line.stations;
+      const currentStation = this.getCurrentStation();
+      if (!currentStation) return;
+
+      // Descente des passagers
+      for (let i = this.passengers.length - 1; i >= 0; i--) {
+        const p = this.passengers[i];
+        if (p.destStation === currentStation) {
+          this.passengers.splice(i, 1);
+          p.state = 'arrived';
+          game.onPassengerArrived(p);
+        }
+      }
+
+      // Embarquement
+      // Règle: passagers en station qui ont une destination plus loin sur la ligne dans le sens du train
+      const lineIndex = this.line.indexOfStation(currentStation);
+
+      // sécurité
+      if (lineIndex === -1) return;
+
+      const waiting = currentStation.waitingPassengers.slice(); // copie
+      for (const p of waiting) {
+        if (this.passengers.length >= this.capacity) break;
+        const destIndex = this.line.indexOfStation(p.destStation);
+        if (destIndex === -1) continue;
+        const inDirection = this.direction > 0 ? destIndex > lineIndex : destIndex < lineIndex;
+        if (inDirection) {
+          // montée
+          const idx = currentStation.waitingPassengers.indexOf(p);
+          if (idx >= 0) currentStation.waitingPassengers.splice(idx, 1);
+          this.passengers.push(p);
+          p.state = 'onboard';
+        }
+      }
+
+      // Attente en station (en minutes de jeu)
+      this.dwellTimeRemaining = 0.8;
+
+      // Préparation segment suivant
+      const nextIndex = this.currentSegmentIndex + this.direction;
+      if (nextIndex <= 0) {
+        this.currentSegmentIndex = 0;
+        this.direction = 1;
+        this.positionT = 0;
+      } else if (nextIndex >= stations.length - 1) {
+        this.currentSegmentIndex = stations.length - 2;
+        this.direction = -1;
+        this.positionT = 0;
+      } else {
+        this.currentSegmentIndex = nextIndex;
+        this.positionT = 0;
+      }
+    }
+
+    draw(ctx) {
+      const pos = this.getPosition();
+      const width = 14;
+      const height = 8;
+
+      ctx.save();
+      ctx.translate(pos.x, pos.y);
+      ctx.beginPath();
+      ctx.rect(-width / 2, -height / 2, width, height);
+      ctx.fillStyle = this.typeDef.color;
+      ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = '#020617';
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  class City {
+    constructor(width, height) {
+      this.width = width;
+      this.height = height;
+      this.zones = [];
+    }
+
+    generateZones() {
+      this.zones = [];
+      const cols = 3;
+      const rows = 2;
+      const cellW = this.width / cols;
+      const cellH = this.height / rows;
+      let idCounter = 1;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const paddingX = cellW * 0.12;
+          const paddingY = cellH * 0.15;
+          const x = c * cellW + paddingX;
+          const y = r * cellH + paddingY;
+          const w = cellW - paddingX * 2;
+          const h = cellH - paddingY * 2;
+
+          const type = ZONE_TYPES[Math.floor(Math.random() * ZONE_TYPES.length)];
+          const density = randRange(0.4, 1.0);
+          const zone = new Zone(idCounter++, x, y, w, h, type, density);
+          this.zones.push(zone);
+        }
+      }
+    }
+
+    draw(ctx) {
+      this.zones.forEach(z => z.draw(ctx));
+    }
+  }
+
+  /* ============================================================
+     CONTROLEUR INTERFACE
+     ============================================================ */
+
+  class UIController {
+    constructor(game) {
+      this.game = game;
+
+      // Références DOM
+      this.moneyDisplay = document.getElementById('moneyDisplay');
+      this.passengersDisplay = document.getElementById('passengersDisplay');
+      this.trainsDisplay = document.getElementById('trainsDisplay');
+      this.saturationDisplay = document.getElementById('saturationDisplay');
+      this.clockDisplay = document.getElementById('clock');
+      this.modeDisplay = document.getElementById('modeDisplay');
+
+      this.modeSelectBtn = document.getElementById('modeSelectBtn');
+      this.modeStationBtn = document.getElementById('modeStationBtn');
+      this.modeLineBtn = document.getElementById('modeLineBtn');
+
+      this.lineSelect = document.getElementById('lineSelect');
+      this.newLineBtn = document.getElementById('newLineBtn');
+      this.removeLastStationBtn = document.getElementById('removeLastStationBtn');
+
+      this.trainTypeSelect = document.getElementById('trainTypeSelect');
+      this.buyTrainBtn = document.getElementById('buyTrainBtn');
+
+      this.detailTitle = document.getElementById('detailTitle');
+      this.detailContent = document.getElementById('detailContent');
+
+      this.messagesContainer = document.getElementById('messages');
+
+      this.setupEvents();
+    }
+
+    setupEvents() {
+      this.modeSelectBtn.addEventListener('click', () => {
+        this.game.setMode('select');
+      });
+      this.modeStationBtn.addEventListener('click', () => {
+        this.game.setMode('createStation');
+      });
+      this.modeLineBtn.addEventListener('click', () => {
+        this.game.setMode('editLine');
+      });
+
+      this.newLineBtn.addEventListener('click', () => {
+        this.game.createNewLine();
+      });
+
+      this.removeLastStationBtn.addEventListener('click', () => {
+        this.game.removeLastStationFromSelectedLine();
+      });
+
+      this.lineSelect.addEventListener('change', () => {
+        const id = parseInt(this.lineSelect.value, 10);
+        if (!isNaN(id)) {
+          this.game.selectLineById(id);
+        }
+      });
+
+      this.buyTrainBtn.addEventListener('click', () => {
+        const typeKey = this.trainTypeSelect.value;
+        this.game.buyTrainForSelectedLine(typeKey);
+      });
+    }
+
+    updateGlobalInfo() {
+      this.moneyDisplay.textContent = Math.round(this.game.money).toString() + ' $';
+      this.passengersDisplay.textContent = this.game.totalPassengersTransported.toString();
+      this.trainsDisplay.textContent = this.game.trains.length.toString();
+      this.saturationDisplay.textContent = (this.game.avgStationSaturation * 100).toFixed(0) + ' %';
+      this.clockDisplay.textContent = formatTimeFromMinutes(this.game.timeMinutes);
+      let modeLabel = 'Sélection';
+      if (this.game.mode === 'createStation') modeLabel = 'Création station';
+      if (this.game.mode === 'editLine') modeLabel = 'Édition ligne';
+      this.modeDisplay.textContent = modeLabel;
+
+      // bouton actif
+      this.modeSelectBtn.classList.toggle('active', this.game.mode === 'select');
+      this.modeStationBtn.classList.toggle('active', this.game.mode === 'createStation');
+      this.modeLineBtn.classList.toggle('active', this.game.mode === 'editLine');
+    }
+
+    refreshLineSelect() {
+      const previous = parseInt(this.lineSelect.value, 10);
+      this.lineSelect.innerHTML = '';
+      this.game.lines.forEach(line => {
+        const opt = document.createElement('option');
+        opt.value = line.id;
+        opt.textContent = line.name;
+        this.lineSelect.appendChild(opt);
+      });
+      if (this.game.selectedEntity && this.game.selectedEntity.type === 'line') {
+        this.lineSelect.value = this.game.selectedEntity.obj.id;
+      } else if (!isNaN(previous)) {
+        this.lineSelect.value = previous;
+      }
+    }
+
+    setSelectedDetails(title, html) {
+      this.detailTitle.textContent = title;
+      this.detailContent.innerHTML = html;
+    }
+
+    showStationDetails(station) {
+      const sat = (station.saturation * 100).toFixed(0);
+      const html = `
+        <p><strong>Nom</strong> : <input type="text" id="stationNameInput" value="${station.name}"></p>
+        <p>Zone : ${station.zone ? station.zone.type.name : 'Sans zone'}</p>
+        <p>Capacité : ${station.capacity}</p>
+        <p>Passagers en attente : ${station.waitingPassengers.length} (${sat} %)</p>
+      `;
+      this.setSelectedDetails('Station', html);
+
+      // Ajout écouteur après injection
+      const input = document.getElementById('stationNameInput');
+      if (input) {
+        input.addEventListener('change', () => {
+          station.name = input.value || station.name;
+        });
+      }
+    }
+
+    showLineDetails(line) {
+      const stationsList = line.stations.map(s => `<li>${s.name}</li>`).join('') || '<li>Aucune station pour le moment</li>';
+      const html = `
+        <p>Nom : ${line.name}</p>
+        <p>Couleur : <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${line.color};border:1px solid #111827;"></span></p>
+        <p>Stations :</p>
+        <ul>${stationsList}</ul>
+        <p>Trains : ${line.trains.length}</p>
+      `;
+      this.setSelectedDetails('Ligne', html);
+    }
+
+    showTrainDetails(train) {
+      const html = `
+        <p>Type : ${train.typeDef.name}</p>
+        <p>Ligne : ${train.line.name}</p>
+        <p>Capacité : ${train.capacity}</p>
+        <p>Passagers à bord : ${train.passengers.length}</p>
+      `;
+      this.setSelectedDetails('Train', html);
+    }
+
+    showNothingSelected() {
+      this.setSelectedDetails('Aucun élément sélectionné', 'Clique sur une station, une ligne ou un train pour voir ses détails.');
+    }
+
+    pushMessage(text, type = 'info') {
+      const div = document.createElement('div');
+      div.className = 'message ' + type;
+
+      const now = new Date();
+      const t = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+      div.innerHTML = `<span class="time">${t}</span>${text}`;
+      this.messagesContainer.appendChild(div);
+      this.messagesContainer.scrollTop = this.messagesContainer.scrollHeight;
+    }
+  }
+
+  /* ============================================================
+     CLASSE PRINCIPALE DU JEU
+     ============================================================ */
+
+  class Game {
+    constructor(canvas) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext('2d');
+      this.city = new City(canvas.width, canvas.height);
+      this.stations = [];
+      this.lines = [];
+      this.trains = [];
+      this.passengers = [];
+
+      this.timeMinutes = 6 * 60; // 6h00
+      this.money = STARTING_MONEY;
+      this.totalPassengersTransported = 0;
+      this.avgStationSaturation = 0;
+
+      this.nextStationId = 1;
+      this.nextLineId = 1;
+      this.nextTrainId = 1;
+      this.nextPassengerId = 1;
+
+      this.mode = 'select';
+      this.selectedEntity = null;
+      this.selectedLineForEdit = null;
+
+      this.lastFrameTime = 0;
+      this.running = true;
+
+      this.timeInDeficit = 0;
+      this.timeOverSaturation = 0;
+
+      this.ui = new UIController(this);
+
+      // placé sur window pour debug
+      window.metroGame = this;
+    }
+
+    init() {
+      this.city.generateZones();
+      this.createInitialStations();
+      this.createInitialLineAndTrain();
+
+      this.ui.refreshLineSelect();
+      this.ui.pushMessage('Bienvenue. Crée des stations dans les zones puis relie les avec des lignes.', 'info');
+      this.ui.pushMessage('Les passagers apparaissent en fonction de l heure et du type de zone.', 'info');
+
+      this.setupCanvasEvents();
+      this.lastFrameTime = performance.now();
+      requestAnimationFrame(this.loop.bind(this));
+    }
+
+    createInitialStations() {
+      // quelques stations dans les zones pour démarrer
+      this.city.zones.forEach(zone => {
+        const count = Math.random() < 0.5 ? 1 : 2;
+        for (let i = 0; i < count; i++) {
+          const x = randRange(zone.x + 20, zone.x + zone.width - 20);
+          const y = randRange(zone.y + 20, zone.y + zone.height - 20);
+          const capacity = 60 + Math.round(zone.density * 80);
+          const station = new Station(this.nextStationId++, 'Station ' + (this.stations.length + 1), x, y, zone, capacity);
+          this.stations.push(station);
+        }
+      });
+    }
+
+    createInitialLineAndTrain() {
+      if (this.stations.length < 2) return;
+      const color = '#e11d48';
+      const line = new Line(this.nextLineId++, 'Ligne 1', color);
+      // 4 stations choisies
+      const shuffled = this.stations.slice().sort(() => Math.random() - 0.5);
+      shuffled.slice(0, Math.min(4, shuffled.length)).forEach(s => line.addStation(s));
+      this.lines.push(line);
+
+      const train = new Train(this.nextTrainId++, line, TRAIN_TYPES.standard);
+      line.trains.push(train);
+      this.trains.push(train);
+      this.money -= TRAIN_TYPES.standard.cost;
+
+      this.selectedEntity = { type: 'line', obj: line };
+      this.selectedLineForEdit = line;
+    }
+
+    setupCanvasEvents() {
+      this.canvas.addEventListener('click', (e) => {
+        const rect = this.canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        this.handleCanvasClick(x, y);
+      });
+    }
+
+    setMode(mode) {
+      this.mode = mode;
+      if (mode === 'select') {
+        // rien
+      } else if (mode === 'createStation') {
+        this.ui.pushMessage('Clique sur la carte pour créer une station.', 'info');
+      } else if (mode === 'editLine') {
+        if (!this.selectedLineForEdit) {
+          if (this.lines.length > 0) {
+            this.selectedLineForEdit = this.lines[0];
+            this.selectedEntity = { type: 'line', obj: this.selectedLineForEdit };
+          }
+        }
+        this.ui.pushMessage('Clique sur les stations pour les ajouter à la ligne choisie.', 'info');
+      }
+      this.ui.updateGlobalInfo();
+      if (!this.selectedEntity) this.ui.showNothingSelected();
+    }
+
+    createNewLine() {
+      const colorPalette = ['#e11d48', '#22c55e', '#3b82f6', '#f97316', '#a855f7', '#14b8a6'];
+      const color = colorPalette[(this.lines.length) % colorPalette.length];
+      const line = new Line(this.nextLineId++, 'Ligne ' + (this.lines.length + 1), color);
+      this.lines.push(line);
+      this.selectedLineForEdit = line;
+      this.selectedEntity = { type: 'line', obj: line };
+      this.ui.refreshLineSelect();
+      this.ui.pushMessage('Nouvelle ligne créée. Sélectionne des stations en mode édition.', 'success');
+    }
+
+    removeLastStationFromSelectedLine() {
+      if (!this.selectedLineForEdit) {
+        this.ui.pushMessage('Aucune ligne sélectionnée.', 'warn');
+        return;
+      }
+      if (this.selectedLineForEdit.stations.length === 0) {
+        this.ui.pushMessage('La ligne ne contient aucune station.', 'warn');
+        return;
+      }
+      this.selectedLineForEdit.removeLastStation();
+      this.ui.pushMessage('Dernière station retirée de la ligne.', 'info');
+    }
+
+    selectLineById(id) {
+      const line = this.lines.find(l => l.id === id);
+      if (!line) return;
+      this.selectedLineForEdit = line;
+      this.selectedEntity = { type: 'line', obj: line };
+      this.ui.showLineDetails(line);
+    }
+
+    buyTrainForSelectedLine(typeKey) {
+      const typeDef = TRAIN_TYPES[typeKey];
+      if (!typeDef) return;
+
+      if (!this.selectedLineForEdit) {
+        this.ui.pushMessage('Choisis une ligne avant d acheter un train.', 'warn');
+        return;
+      }
+      if (this.money < typeDef.cost) {
+        this.ui.pushMessage('Pas assez d argent pour acheter ce train.', 'error');
+        return;
+      }
+
+      const line = this.selectedLineForEdit;
+      const train = new Train(this.nextTrainId++, line, typeDef);
+      line.trains.push(train);
+      this.trains.push(train);
+      this.money -= typeDef.cost;
+      this.ui.pushMessage('Train acheté pour ' + line.name + '.', 'success');
+    }
+
+    handleCanvasClick(x, y) {
+      if (this.mode === 'createStation') {
+        this.createStationAt(x, y);
+        return;
+      }
+
+      // dans tous les modes : sélection possible
+      const clickedStation = this.findStationAt(x, y);
+      const clickedTrain = this.findTrainAt(x, y);
+
+      if (this.mode === 'editLine') {
+        if (!this.selectedLineForEdit) {
+          this.ui.pushMessage('Choisis une ligne avant de l éditer.', 'warn');
+          return;
+        }
+        if (clickedStation) {
+          this.selectedLineForEdit.addStation(clickedStation);
+          this.selectedEntity = { type: 'line', obj: this.selectedLineForEdit };
+          this.ui.showLineDetails(this.selectedLineForEdit);
+          this.ui.pushMessage('Station ajoutée à la ligne.', 'success');
+        } else if (clickedTrain) {
+          this.selectedEntity = { type: 'train', obj: clickedTrain };
+          this.ui.showTrainDetails(clickedTrain);
+        } else {
+          this.selectedEntity = null;
+          this.ui.showNothingSelected();
+        }
+      } else {
+        // mode sélection
+        if (clickedStation) {
+          this.selectedEntity = { type: 'station', obj: clickedStation };
+          this.ui.showStationDetails(clickedStation);
+        } else if (clickedTrain) {
+          this.selectedEntity = { type: 'train', obj: clickedTrain };
+          this.ui.showTrainDetails(clickedTrain);
+        } else {
+          this.selectedEntity = null;
+          this.ui.showNothingSelected();
+        }
+      }
+    }
+
+    createStationAt(x, y) {
+      // déterminer zone
+      const zone = this.city.zones.find(z => z.containsPoint(x, y)) || null;
+      const baseCapacity = 60;
+      const capacity = baseCapacity + (zone ? Math.round(zone.density * 80) : 30);
+      const station = new Station(this.nextStationId++, 'Station ' + (this.stations.length + 1), x, y, zone, capacity);
+      this.stations.push(station);
+      this.ui.pushMessage('Nouvelle station créée.', 'success');
+    }
+
+    findStationAt(x, y) {
+      for (let i = this.stations.length - 1; i >= 0; i--) {
+        const s = this.stations[i];
+        if (distance(x, y, s.x, s.y) <= 10) return s;
+      }
+      return null;
+    }
+
+    findTrainAt(x, y) {
+      for (let i = this.trains.length - 1; i >= 0; i--) {
+        const t = this.trains[i];
+        const pos = t.getPosition();
+        if (distance(x, y, pos.x, pos.y) <= 10) return t;
+      }
+      return null;
+    }
+
+    onPassengerArrived(p) {
+      this.totalPassengersTransported++;
+      this.money += 2;
+      const idx = this.passengers.indexOf(p);
+      if (idx >= 0) this.passengers.splice(idx, 1);
+    }
+
+    computeStats(dtMinutes) {
+      if (this.stations.length > 0) {
+        let acc = 0;
+        this.stations.forEach(s => { acc += s.saturation; });
+        this.avgStationSaturation = acc / this.stations.length;
+      } else {
+        this.avgStationSaturation = 0;
+      }
+
+      // économie
+      const maintenanceCost = this.trains.length * MAINTENANCE_COST_PER_TRAIN_PER_MIN * dtMinutes;
+      this.money -= maintenanceCost;
+
+      // conditions de victoire / défaite simples
+      if (this.money < 0) this.timeInDeficit += dtMinutes;
+      else this.timeInDeficit = 0;
+
+      if (this.avgStationSaturation > 0.85) this.timeOverSaturation += dtMinutes;
+      else this.timeOverSaturation = 0;
+
+      if (this.timeInDeficit > 120) {
+        this.running = false;
+        this.ui.pushMessage('Défaite. Budget en déficit trop longtemps.', 'error');
+        alert('Tu as perdu. Budget en déficit trop longtemps.');
+      }
+
+      if (this.timeOverSaturation > 90) {
+        this.running = false;
+        this.ui.pushMessage('Défaite. Trop de stations saturées trop longtemps.', 'error');
+        alert('Tu as perdu. Tes stations sont restées saturées trop longtemps.');
+      }
+
+      if (this.totalPassengersTransported >= 350 && this.avgStationSaturation < 0.75) {
+        this.running = false;
+        this.ui.pushMessage('Bravo. Tu as stabilisé ton réseau.', 'success');
+        alert('Victoire. Tu as transporté assez de passagers avec un réseau stable.');
+      }
+    }
+
+    /**
+     * Tick logique du jeu
+     */
+    update(dtSeconds) {
+      if (!this.running) return;
+
+      const dtMinutes = dtSeconds * GAME_SPEED;
+      this.timeMinutes += dtMinutes;
+
+      // génération passagers (tick toutes les demi minutes de jeu)
+      if (!this._spawnAccumulator) this._spawnAccumulator = 0;
+      this._spawnAccumulator += dtMinutes;
+      if (this._spawnAccumulator >= 0.5) {
+        this._spawnAccumulator = 0;
+        const hour = Math.floor(this.timeMinutes / 60) % 24;
+        this.city.zones.forEach(z => z.generatePassengers(this, hour));
+      }
+
+      // mise à jour trains
+      for (const train of this.trains) {
+        train.update(this, dtMinutes);
+      }
+
+      this.computeStats(dtMinutes);
+    }
+
+    /**
+     * Rendu visuel
+     */
+    render() {
+      const ctx = this.ctx;
+      ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+      // fond ville
+      this.city.draw(ctx);
+
+      // lignes
+      this.lines.forEach(line => {
+        const isSelected = this.selectedEntity && this.selectedEntity.type === 'line' && this.selectedEntity.obj === line;
+        line.draw(ctx, isSelected);
+      });
+
+      // trains
+      this.trains.forEach(train => {
+        const isSelected = this.selectedEntity && this.selectedEntity.type === 'train' && this.selectedEntity.obj === train;
+        train.draw(ctx, isSelected);
+      });
+
+      // stations
+      this.stations.forEach(station => {
+        const isSelected = this.selectedEntity && this.selectedEntity.type === 'station' && this.selectedEntity.obj === station;
+        station.draw(ctx, isSelected);
+      });
+    }
+
+    loop(timestamp) {
+      const dtSeconds = (timestamp - this.lastFrameTime) / 1000;
+      this.lastFrameTime = timestamp;
+
+      this.update(dtSeconds);
+      this.render();
+      this.ui.updateGlobalInfo();
+
+      if (this.running) {
+        requestAnimationFrame(this.loop.bind(this));
+      }
+    }
+
+    /* Petit outil de debug accessible dans la console
+       Exemple : metroGame.debugStats() */
+    debugStats() {
+      console.log('Stations:', this.stations.length);
+      console.log('Lignes:', this.lines.length);
+      console.log('Trains:', this.trains.length);
+      console.log('Passagers total créés:', this.nextPassengerId - 1);
+      console.log('Passagers en attente:', this.stations.reduce((s, st) => s + st.waitingPassengers.length, 0));
+      console.log('Passagers à bord:', this.trains.reduce((s, t) => s + t.passengers.length, 0));
+    }
+  }
+
+  /* ============================================================
+     LANCEMENT DU JEU
+     ============================================================ */
+
+  window.addEventListener('load', () => {
+    const canvas = document.getElementById('gameCanvas');
+    const game = new Game(canvas);
+    game.init();
+  });
+</script>
+</body>
+</html>
